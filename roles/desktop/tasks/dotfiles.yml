@@ -22,10 +22,6 @@
       editor = "codium --wait"
       persistentState = "{{ user_home }}/.local/share/chezmoi/chezmoistate.boltdb"
 
-      [age]
-          identity = "{{ user_home }}/.config/chezmoi/key.txt"
-          symmetric = true
-
       [diff]
           pager = "delta"
 

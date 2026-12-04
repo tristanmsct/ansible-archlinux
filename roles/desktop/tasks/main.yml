@@ -1,7 +1,7 @@
 ---
-- name: Configure Bitwarden
-  import_tasks: bitwarden.yml
-  tags: bitwarden
+- name: Configure Fetch config for ssh and git using Bitwarden
+  import_tasks: ssh-and-git-config.yml
+  tags: ssh-and-git-config
 
 - name: Install and apply dotfiles with Chezmoi
   import_tasks: dotfiles.yml

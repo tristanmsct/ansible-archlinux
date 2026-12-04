@@ -1,0 +1,112 @@
+---
+- name: Install Bitwarden CLI
+  community.general.pacman:
+    name:
+      - bitwarden-cli
+    state: present
+  become: true
+
+- name: Prompt for Bitwarden server URL
+  pause:
+    prompt: "Bitwarden server URL (Enter for vault.bitwarden.com)"
+  register: bw_server_input
+
+- name: Prompt for Bitwarden username
+  pause:
+    prompt: "Bitwarden username (email)"
+  register: bw_username_input
+
+- name: Prompt for Bitwarden password
+  pause:
+    prompt: "Bitwarden master password (hidden)"
+    echo: false
+  register: bw_password_input
+
+- name: Set Bitwarden server
+  command: bw config server {{ bw_server_input.user_input | default('https://vault.bitwarden.com', true) }}
+  changed_when: false
+
+- name: Login to Bitwarden
+  command: >
+    bw login
+    {{ bw_username_input.user_input }}
+    {{ bw_password_input.user_input }}
+    --raw
+  register: bw_session
+  changed_when: false
+  no_log: true
+
+- name: Ensure ssh dir exists
+  file:
+    path: "{{ user_home }}/.ssh"
+    state: directory
+    mode: "0700"
+
+- name: Fetch SSH Config from vault
+  command: bw --session {{ bw_session.stdout }} get notes eb08650b-d51c-472e-9ac8-85edda7c2d29
+  register: ssh_config_file
+  changed_when: false
+  no_log: true
+
+- name: Write SSH Config to file
+  copy:
+    content: "{{ ssh_config_file.stdout ~ '\n' }}"
+    dest: "{{ user_home }}/.ssh/config"
+    mode: "0600"
+  no_log: true
+
+- name: Ensure git base config dir exists
+  file:
+    path: "{{ user_home }}/.config/git"
+    state: directory
+    mode: "0755"
+
+- name: Ensure git configs dir exists
+  file:
+    path: "{{ user_home }}/.config/git/configs"
+    state: directory
+    mode: "0755"
+
+- name: Fetch Git base Config from vault
+  command: bw --session {{ bw_session.stdout }} get notes fe19d01b-362c-4497-932b-525f354d8204
+  register: git_config_base
+  changed_when: false
+  no_log: true
+
+- name: Write Git base Config to file
+  copy:
+    content: "{{ git_config_base.stdout ~ '\n' }}"
+    dest: "{{ user_home }}/.config/git/config"
+    mode: "0644"
+  no_log: true
+
+- name: Fetch Git Perso Config from vault
+  command: bw --session {{ bw_session.stdout }} get notes 4d58bc78-865c-4777-9ace-ad206c1208a2
+  register: git_config_perso
+  changed_when: false
+  no_log: true
+
+- name: Write Git Perso Config to file
+  copy:
+    content: "{{ git_config_perso.stdout ~ '\n' }}"
+    dest: "{{ user_home }}/.config/git/configs/config_perso"
+    mode: "0644"
+  no_log: true
+
+- name: Fetch Git Proton Config from vault
+  command: bw --session {{ bw_session.stdout }} get notes b8cb4729-e758-4cad-8c36-2addd151d65c
+  register: git_config_proton
+  changed_when: false
+  no_log: true
+
+- name: Write Git Proton Config to file
+  copy:
+    content: "{{ git_config_proton.stdout ~ '\n' }}"
+    dest: "{{ user_home }}/.config/git/configs/config_proton"
+    mode: "0644"
+  no_log: true
+
+- name: Logout from Bitwarden
+  command: bw logout
+  changed_when: false
+  no_log: true
